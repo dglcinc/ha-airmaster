@@ -20,10 +20,14 @@ from .coordinator import AirMasterConfigEntry, AirMasterCoordinator
 from .entity import AirMasterEntity
 
 
-def _temperature(key: str, translated: bool = True) -> SensorEntityDescription:
+# The translation key every extra probe carries. The card finds a unit's entities by translation key, never by entity id.
+EXTRA = "extra"
+
+
+def _temperature(key: str, translation_key: str | None = None) -> SensorEntityDescription:
     return SensorEntityDescription(
         key=key,
-        translation_key=key if translated else None,
+        translation_key=translation_key or key,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.FAHRENHEIT,
         state_class=SensorStateClass.MEASUREMENT,
@@ -97,7 +101,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AirMasterConfigEntry, as
         new = coordinator.extra_keys - known
         if new:
             known.update(new)
-            async_add_entities(AirMasterSensor(coordinator, _temperature(key, translated=False), name=f"Temperature {key[2:]}") for key in sorted(new))
+            async_add_entities(AirMasterSensor(coordinator, _temperature(key, EXTRA), probe=key[2:]) for key in sorted(new))
 
     add_extras()
     entry.async_on_unload(coordinator.async_add_listener(add_extras))
@@ -106,11 +110,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: AirMasterConfigEntry, as
 class AirMasterSensor(AirMasterEntity, SensorEntity):
     """One numeric reading."""
 
-    def __init__(self, coordinator: AirMasterCoordinator, description: SensorEntityDescription, name: str | None = None) -> None:
+    def __init__(self, coordinator: AirMasterCoordinator, description: SensorEntityDescription, probe: str | None = None) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
-        if name:
-            self._attr_name = name
+        if probe:
+            self._attr_translation_placeholders = {"probe": probe}
 
     @property
     def native_value(self) -> float | int | None:
