@@ -146,19 +146,21 @@ function numberLocale(locale) {
 }
 
 /** first minus second, from the two values as displayed, with an explicit sign. */
-function difference(hass, first, second) {
+// first minus second times direction (1 or -1); with direction 0, the size of the difference.
+function difference(hass, first, second, direction) {
   const a = reading(first);
   const b = reading(second);
   if (a === null || b === null) return { value: DASH, unit: "" };
   const da = decimals(hass, first);
   const db = decimals(hass, second);
   const places = Math.max(da, db);
-  const value = Number((Number(a.toFixed(da)) - Number(b.toFixed(db))).toFixed(places));
+  const raw = Number((Number(a.toFixed(da)) - Number(b.toFixed(db))).toFixed(places));
+  const value = direction ? direction * raw || 0 : Math.abs(raw);
   let text;
   try {
-    text = new Intl.NumberFormat(numberLocale(hass.locale), { minimumFractionDigits: places, maximumFractionDigits: places, signDisplay: "exceptZero" }).format(value);
+    text = new Intl.NumberFormat(numberLocale(hass.locale), { minimumFractionDigits: places, maximumFractionDigits: places }).format(value);
   } catch (err) {
-    text = (value > 0 ? "+" : "") + value.toFixed(places);
+    text = value.toFixed(places);
   }
   return { value: text.replace("-", "−"), unit: first.attributes.unit_of_measurement || "" };
 }
@@ -299,6 +301,8 @@ class AirMasterCard extends HTMLElement {
     const value = ([key, label]) => tile(label, display(hass, state(key)), byKey[key]);
 
     const active = CALLS.filter(([key]) => state(key)?.state === "on");
+    // ΔT is counted in the direction of the call, supply minus return in heating and the reverse in cooling, so a working coil reads positive.
+    const direction = active.length && active[0][3] === "heat" ? 1 : active.length && active[0][3] === "cool" ? -1 : 0;
     let call;
     if (offline || noBoard) call = tile("Call", { value: DASH, unit: "" }, byKey.g);
     else if (active.length) call = tile(`Call ${active.map(([, code]) => code).reverse().join(" · ")}`, { value: active[0][2], unit: "" }, byKey[active[0][0]], `call ${active[0][3]}`);
@@ -314,8 +318,8 @@ class AirMasterCard extends HTMLElement {
     return `
       <div class="head">${BADGE}<div class="titles"><div class="name">${esc(config.title || deviceName(device))}</div>${type}</div>${offline ? `<span class="pill">Offline</span>` : ""}${link}</div>
       <div class="row hero ${offline ? "dim" : ""}">
-        ${tile("Coil ΔT", difference(hass, state("wret"), state("wsup")))}
-        ${tile("Air ΔT", difference(hass, state("asup"), state("aret")))}
+        ${tile("Coil ΔT", difference(hass, state("wsup"), state("wret"), direction))}
+        ${tile("Air ΔT", difference(hass, state("asup"), state("aret"), direction))}
         <div class="wrap ${noBoard ? "dim" : ""}">${call}</div>
       </div>
       <div class="row grid ${offline ? "dim" : ""}">${TEMPERATURES.map(value).join("")}</div>
