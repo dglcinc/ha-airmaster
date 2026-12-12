@@ -1,0 +1,80 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
+<!-- Copyright David Lewis -->
+# AirMaster for Home Assistant
+
+A Home Assistant integration for AirMaster air-handler units. It finds each unit on the local network, reads it over HTTP every 30 seconds and creates its sensors. It needs no MQTT broker, and it only reads: it never logs in to a unit and never changes a setting.
+
+## Requirements
+
+- Home Assistant 2026.3 or later, with [HACS](https://www.hacs.xyz/) installed.
+- AirMaster firmware 1.3.0 or later. The unit's own page shows its version and installs an update.
+- For automatic discovery, Home Assistant and the units on the same network segment. mDNS does not cross VLANs; a unit on another segment can still be added by address.
+
+## Install
+
+1. In Home Assistant open HACS, open the menu at the top right and choose **Custom repositories**.
+2. Enter `https://github.com/dglcinc/ha-airmaster`, choose the type **Integration** and select **Add**.
+3. Find **AirMaster** in HACS, select **Download**, then restart Home Assistant.
+
+To install without HACS, copy `custom_components/airmaster` into the `custom_components` folder of the Home Assistant configuration directory and restart.
+
+## Add the units
+
+After the restart each unit on the network appears under **Settings > Devices & services** as "Discovered: AirMaster", with its name and serial number. Select **Add** on each one and confirm.
+
+To add a unit that was not discovered, select **Add integration**, choose **AirMaster** and enter the unit's host name or IP address, such as `kitchen.local`.
+
+Each unit is identified by its serial number. When a unit takes a new IP address, its next announcement updates the address Home Assistant uses.
+
+## What appears
+
+One device per unit, named as the unit is named, with its serial number, firmware version and a link to its page.
+
+| Entity | Type | Unit |
+|---|---|---|
+| Coil water supply, Coil water return | temperature | °F |
+| Supply air, Return air | temperature | °F |
+| Temperature *name*, one per extra probe named on the unit | temperature | °F |
+| Airflow | volume flow rate | ft³/min |
+| Blower speed | sensor | rpm |
+| Call G, Y1, Y2, W1, W2, E | binary sensor, running | |
+| WiFi signal | diagnostic | dBm |
+| Stored airflow for G, Y1, Y2, W1, W2, E | diagnostic | ft³/min |
+
+Home Assistant converts temperatures to the unit system it is set to.
+
+Airflow, blower speed, the calls and the stored airflows come from the Unico control board. They read "unknown" on a unit with no control board connected, and whenever the board has sent nothing for 10 seconds. A temperature reads "unknown" while its probe fails to read.
+
+An extra probe appears within 30 seconds of being named on the unit's page. After a probe's name is removed there, its entity goes at the next restart or reload of the unit's entry.
+
+## HTTP or MQTT
+
+A unit can also publish to Home Assistant through an MQTT broker, set on its own page. Use one path per unit: with both, every entity appears twice. MQTT suits a house that already runs a broker, units on a different VLAN, or several systems reading the same unit, because a unit serves one HTTP request at a time.
+
+## Troubleshooting
+
+- **No unit is discovered.** Check that the unit's page opens from a computer on the same network as Home Assistant, then add the unit by address. Discovery needs mDNS between Home Assistant and the unit.
+- **"This unit runs firmware …".** Update the unit from its own page, then add it again.
+- **"The unit did not answer."** The unit is off, on its setup network, or busy; try again in a few seconds.
+- **Entities show "unavailable".** A poll failed or timed out after 8 seconds. They return at the next poll that succeeds. Check the WiFi signal entity's history for a weak link.
+- **Entities show "unknown".** The unit answered and left that reading out; see What appears.
+- **Diagnostics.** The device page's **Download diagnostics** gives the unit's last two answers, with the WiFi and MQTT names removed.
+
+## Development
+
+```
+python3.14 -m venv .venv
+.venv/bin/pip install -r requirements-test.txt
+.venv/bin/python -m pytest
+```
+
+`tests/fixtures/info.json` and `data.json` were recorded from a unit on firmware 1.3.2, with its WiFi name, group id and addresses replaced. The `_no_scb` pair is written from the firmware's format for a unit with no control board, a failed probe and two named extra probes.
+
+## Licensing
+
+Free for personal and other noncommercial use. Commercial use needs a separate licence from the copyright holder; ask through [github.com/dglcinc](https://github.com/dglcinc).
+
+| Content | Licence |
+|---|---|
+| Code | PolyForm Noncommercial 1.0.0 (`LICENSE`) |
+| Documents | CC BY-NC 4.0 (`LICENSE-DOCS`) |

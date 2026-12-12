@@ -1,0 +1,55 @@
+{
+  "config": {
+    "flow_title": "{name} ({serial})",
+    "step": {
+      "user": {
+        "title": "Add an AirMaster unit",
+        "description": "Units on the same network as Home Assistant are found automatically. Use this form for one that was not.",
+        "data": {
+          "host": "Host name or IP address"
+        },
+        "data_description": {
+          "host": "For example kitchen.local or 192.168.1.40."
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "AirMaster {name}",
+        "description": "Add {name} ({serial}) at {host}?"
+      }
+    },
+    "error": {
+      "cannot_connect": "The unit did not answer. Check that it is powered and on the same network."
+    },
+    "abort": {
+      "already_configured": "This unit is already set up.",
+      "already_in_progress": "This unit is already being set up.",
+      "firmware_too_old": "This unit runs firmware {version}. Update it to {minimum} or later from its own page, then add it again.",
+      "not_airmaster": "The device at this address did not answer as an AirMaster unit with a serial number."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "wsup": { "name": "Coil water supply" },
+      "wret": { "name": "Coil water return" },
+      "asup": { "name": "Supply air" },
+      "aret": { "name": "Return air" },
+      "cfm": { "name": "Airflow" },
+      "rpm": { "name": "Blower speed" },
+      "rssi": { "name": "WiFi signal" },
+      "cfm_g": { "name": "Stored airflow, fan" },
+      "cfm_y1": { "name": "Stored airflow, cool low" },
+      "cfm_y2": { "name": "Stored airflow, cool high" },
+      "cfm_w1": { "name": "Stored airflow, heat low" },
+      "cfm_w2": { "name": "Stored airflow, heat high" },
+      "cfm_e": { "name": "Stored airflow, emergency heat" }
+    },
+    "binary_sensor": {
+      "g": { "name": "Call G, fan" },
+      "y1": { "name": "Call Y1, cool low" },
+      "y2": { "name": "Call Y2, cool high" },
+      "w1": { "name": "Call W1, heat low" },
+      "w2": { "name": "Call W2, heat high" },
+      "e": { "name": "Call E, emergency heat" }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "mode": "normal",
+  "fw": "1.3.2",
+  "serial": "AM-0009",
+  "name": "Attic",
+  "host": "attic",
+  "ap": "",
+  "ssid": "home",
+  "ip": "192.168.1.50",
+  "error": "",
+  "last_boot": "power on",
+  "join_fail": "",
+  "group": "0123456789ab",
+  "reboots": 0,
+  "model": 0,
+  "admin": 1,
+  "wifi": 1,
+  "logged_in": 0,
+  "cal": 1,
+  "by_order": 0,
+  "backup": 0,
+  "extras_max": 6,
+  "mqtt_host": "",
+  "mqtt_user": "",
+  "mqtt_state": "off",
+  "mqtt_port": 1883,
+  "mqtt_pass_set": 0,
+  "mqtt_writes": 0,
+  "led": 75,
+  "offsets": {
+    "wsup": 6.4,
+    "wret": 6.47,
+    "asup": 0.79,
+    "aret": 0.66
+  },
+  "probes": [
+    {
+      "rom": "28087fd4000000b2",
+      "role": "sup",
+      "f": 65.3
+    },
+    {
+      "rom": "286785d40000004e",
+      "role": "ret",
+      "f": 66.99
+    },
+    {
+      "rom": "28aa00000000000c",
+      "role": "",
+      "f": 78.4,
+      "key": "ceil",
+      "off": 0.0
+    },
+    {
+      "rom": "28bb00000000000d",
+      "role": "",
+      "key": "duct",
+      "off": 0.0,
+      "gone": 1
+    }
+  ],
+  "networks": []
+}
