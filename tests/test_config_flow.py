@@ -39,7 +39,7 @@ async def start(hass, source, data=None):
     return await hass.config_entries.flow.async_init(DOMAIN, context={"source": source}, data=data)
 
 
-@pytest.mark.parametrize("txt", [{}, {"fw": "1.3.3"}])
+@pytest.mark.parametrize("txt", [{}, {"fw": "1.3.3", "api": "1"}])
 async def test_zeroconf(hass, aioclient_mock, txt) -> None:
     serve(aioclient_mock)
     result = await start(hass, SOURCE_ZEROCONF, discovery(**txt))
@@ -144,6 +144,20 @@ async def test_user_too_old(hass, aioclient_mock) -> None:
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "firmware_too_old"
     assert result["description_placeholders"] == {"version": "1.2.6", "minimum": "1.3.0"}
+
+
+async def test_unit_newer_than_the_integration(hass, aioclient_mock) -> None:
+    """A unit whose JSON bodies have moved past the version this integration reads says so as api."""
+    result = await start(hass, SOURCE_ZEROCONF, discovery(fw="2.0.0", api="2"))
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "integration_too_old"
+    assert aioclient_mock.call_count == 0
+
+    serve(aioclient_mock, info=load("info.json") | {"fw": "2.0.0", "api": 2})
+    result = await start(hass, SOURCE_USER)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"host": HOST})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "integration_too_old"
 
 
 async def test_user_unit_without_identity(hass, aioclient_mock) -> None:

@@ -176,6 +176,19 @@ async def test_setup_firmware_too_old(hass, aioclient_mock, entry) -> None:
     assert "needs 1.3.0 or later" in entry.reason
 
 
+async def test_setup_firmware_newer_than_the_integration(hass, aioclient_mock, entry) -> None:
+    serve(aioclient_mock, info=load("info.json") | {"fw": "2.0.0", "api": 2})
+    await setup(hass, entry)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert "update the integration" in entry.reason
+
+
+async def test_setup_firmware_1_3_3(hass, aioclient_mock, entry) -> None:
+    serve(aioclient_mock, info=load("info.json") | {"fw": "1.3.3", "api": 1})
+    await setup(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+
+
 async def test_setup_another_unit_at_the_address(hass, aioclient_mock, entry) -> None:
     serve(aioclient_mock, info=load("info.json") | {"serial": "AM-0002"})
     await setup(hass, entry)

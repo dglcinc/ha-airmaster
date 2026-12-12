@@ -24,6 +24,7 @@
       "already_configured": "This unit is already set up.",
       "already_in_progress": "This unit is already being set up.",
       "firmware_too_old": "This unit runs firmware {version}. Update it to {minimum} or later from its own page, then add it again.",
+      "integration_too_old": "This unit's firmware is newer than this integration can read. Update the AirMaster integration in HACS, then add the unit again.",
       "not_airmaster": "The device at this address did not answer as an AirMaster unit with a serial number."
     }
   },

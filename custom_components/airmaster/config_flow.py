@@ -12,7 +12,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from .api import AirMasterClient, AirMasterError, clean_host, firmware_supported
+from .api import AirMasterClient, AirMasterError, api_supported, clean_host, firmware_supported
 from .const import DOMAIN, MIN_FIRMWARE
 
 
@@ -43,7 +43,7 @@ class AirMasterConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
-        """A unit announced itself. Its TXT record carries serial, name and host, and from firmware 1.3.3 fw."""
+        """A unit announced itself. Its TXT record carries serial, name and host, and from firmware 1.3.3 fw and api."""
         properties = discovery_info.properties
         serial = properties.get("serial")
         if not serial:
@@ -53,6 +53,8 @@ class AirMasterConfigFlow(ConfigFlow, domain=DOMAIN):
         fw = properties.get("fw")
         if fw and not firmware_supported(fw):
             return self._abort_too_old(fw)
+        if not api_supported(properties.get("api")):
+            return self.async_abort(reason="integration_too_old")
         self._host = discovery_info.host
         self._name = properties.get("name") or serial
         self.context["title_placeholders"] = {"name": self._name, "serial": serial}
@@ -81,6 +83,8 @@ class AirMasterConfigFlow(ConfigFlow, domain=DOMAIN):
         fw = str(info.get("fw", ""))
         if not firmware_supported(fw):
             return self._abort_too_old(fw)
+        if not api_supported(info.get("api")):
+            return self.async_abort(reason="integration_too_old")
         await self.async_set_unique_id(serial, raise_on_progress=False)
         self._abort_if_unique_id_configured(updates={CONF_HOST: host})
         return self.async_create_entry(title=info.get("name") or serial, data={CONF_HOST: host})

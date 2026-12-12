@@ -16,7 +16,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import AirMasterClient, AirMasterError, firmware_supported
+from .api import AirMasterClient, AirMasterError, api_supported, firmware_supported
 from .const import INFO_INTERVAL, MIN_FIRMWARE, SCAN_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
@@ -47,6 +47,8 @@ class AirMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         fw = str(info.get("fw", ""))
         if not firmware_supported(fw):
             raise ConfigEntryError(f"{self.serial} runs firmware {fw or 'unknown'}; this integration needs {MIN_FIRMWARE} or later")
+        if not api_supported(info.get("api")):
+            raise ConfigEntryError(f"{self.serial} runs firmware {fw}, which is newer than this integration reads; update the integration")
         self._set_info(info)
 
     def _set_info(self, info: dict[str, Any]) -> None:

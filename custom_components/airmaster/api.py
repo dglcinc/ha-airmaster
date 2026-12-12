@@ -10,7 +10,7 @@ from typing import Any
 
 import aiohttp
 
-from .const import MIN_FIRMWARE, REQUEST_TIMEOUT
+from .const import API_VERSION, MIN_FIRMWARE, REQUEST_TIMEOUT
 
 # One lock per host, shared by the config flow and the coordinator: a unit serves one request at a time.
 _LOCKS: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
@@ -39,6 +39,14 @@ def version_tuple(version: str) -> tuple[int, ...]:
 def firmware_supported(version: str) -> bool:
     """Whether a unit on this firmware can be read."""
     return version_tuple(version) >= version_tuple(MIN_FIRMWARE)
+
+
+def api_supported(api: Any) -> bool:
+    """Whether the unit's JSON bodies are a version this integration reads. A unit before 1.3.3 states none."""
+    try:
+        return int(api or API_VERSION) <= API_VERSION
+    except (TypeError, ValueError):
+        return False
 
 
 class AirMasterClient:

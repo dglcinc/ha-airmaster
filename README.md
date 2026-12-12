@@ -55,6 +55,7 @@ A unit can also publish to Home Assistant through an MQTT broker, set on its own
 
 - **No unit is discovered.** Check that the unit's page opens from a computer on the same network as Home Assistant, then add the unit by address. Discovery needs mDNS between Home Assistant and the unit.
 - **"This unit runs firmware …".** Update the unit from its own page, then add it again.
+- **"This unit's firmware is newer than this integration can read."** Update the integration in HACS, restart, then add the unit again.
 - **"The unit did not answer."** The unit is off, on its setup network, or busy; try again in a few seconds.
 - **Entities show "unavailable".** A poll failed or timed out after 8 seconds. They return at the next poll that succeeds. Check the WiFi signal entity's history for a weak link.
 - **Entities show "unknown".** The unit answered and left that reading out; see What appears.
