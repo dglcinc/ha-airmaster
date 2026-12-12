@@ -73,7 +73,7 @@ From top to bottom the card shows:
 4. Airflow and blower speed.
 5. Each extra probe named on the unit.
 
-Coil ΔT is water return minus water supply. Air ΔT is supply air minus return air. In cooling the coil ΔT is positive and the air ΔT negative; in heating the signs reverse. Each ΔT is worked out from the two temperatures as displayed, so it is in the unit system Home Assistant is set to.
+Each ΔT is counted in the direction of the call, so a working coil reads positive. On a heating call (W1, W2 or E) both are supply minus return; on a cooling call (Y1 or Y2) both are return minus supply. A negative figure means the coil is working against the call. With no call, a fan-only call or no control board, the card shows the size of the difference. Each ΔT is worked out from the two temperatures as displayed, so it is in the unit system Home Assistant is set to.
 
 The call reads as the unit's own page words it, such as "Cooling, high", with the letters of every active call beneath, and "Idle" when none is active. With several calls active the strongest names the mode, in the order E, W2, W1, Y2, Y1, G.
 
