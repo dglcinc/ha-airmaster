@@ -6,17 +6,19 @@ A Home Assistant integration for AirMaster air-handler units. It finds each unit
 
 ## Requirements
 
-- Home Assistant 2026.3 or later, with [HACS](https://www.hacs.xyz/) installed.
+- Home Assistant 2026.11 or later, which includes the Marketplace. Home Assistant 2026.3 to 2026.10 needs [HACS](https://www.hacs.xyz/) installed.
 - AirMaster firmware 1.3.0 or later. The unit's own page shows its version and installs an update.
 - For automatic discovery, Home Assistant and the units on the same network segment. mDNS does not cross VLANs; a unit on another segment can still be added by address.
 
 ## Install
 
-1. In Home Assistant open HACS, open the menu at the top right and choose **Custom repositories**.
-2. Enter `https://github.com/dglcinc/ha-airmaster`, choose the type **Integration** and select **Add**.
-3. Find **AirMaster** in HACS, select **Download**, then restart Home Assistant.
+1. In Home Assistant open **Settings > Marketplace** and accept its warning.
+2. Select **Add from link** at the top right, enter `https://github.com/dglcinc/ha-airmaster` and select **Add**. The Marketplace asks to connect a GitHub account the first time.
+3. Open **AirMaster** in the list and select **Install**. Restart Home Assistant if a repair asks for it.
 
-To install without HACS, copy `custom_components/airmaster` into the `custom_components` folder of the Home Assistant configuration directory and restart.
+On Home Assistant 2026.10 and earlier, use HACS: open its top-right menu, choose **Custom repositories**, enter the same address with the type **Integration**, then find **AirMaster**, select **Download** and restart Home Assistant.
+
+To install by hand, copy `custom_components/airmaster` into the `custom_components` folder of the Home Assistant configuration directory and restart.
 
 ## Add the units
 
@@ -55,7 +57,7 @@ A unit can also publish to Home Assistant through an MQTT broker, set on its own
 
 - **No unit is discovered.** Check that the unit's page opens from a computer on the same network as Home Assistant, then add the unit by address. Discovery needs mDNS between Home Assistant and the unit.
 - **"This unit runs firmware …".** Update the unit from its own page, then add it again.
-- **"This unit's firmware is newer than this integration can read."** Update the integration in HACS, restart, then add the unit again.
+- **"This unit's firmware is newer than this integration can read."** Update the integration under **Settings > Updates**, restart, then add the unit again.
 - **"The unit did not answer."** The unit is off, on its setup network, or busy; try again in a few seconds.
 - **Entities show "unavailable".** A poll failed or timed out after 8 seconds. They return at the next poll that succeeds. Check the WiFi signal entity's history for a weak link.
 - **Entities show "unknown".** The unit answered and left that reading out; see What appears.
