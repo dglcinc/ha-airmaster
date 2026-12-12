@@ -6,10 +6,22 @@ from __future__ import annotations
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
+from .const import DOMAIN
 from .coordinator import AirMasterConfigEntry, AirMasterCoordinator
+from .frontend import async_register_card, async_register_panel, async_remove_panel
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the card once, before any unit is set up."""
+    await async_register_card(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AirMasterConfigEntry) -> bool:
@@ -18,9 +30,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: AirMasterConfigEntry) ->
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_register_panel(hass)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AirMasterConfigEntry) -> bool:
-    """Unload one unit."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    """Unload one unit. The sidebar panel goes with the last one."""
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    # This entry is already out of the loaded list: its state is unload-in-progress.
+    if unloaded and not hass.config_entries.async_loaded_entries(DOMAIN):
+        async_remove_panel(hass)
+    return unloaded

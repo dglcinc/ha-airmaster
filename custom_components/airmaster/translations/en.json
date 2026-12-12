@@ -34,6 +34,7 @@
       "wret": { "name": "Coil water return" },
       "asup": { "name": "Supply air" },
       "aret": { "name": "Return air" },
+      "extra": { "name": "Temperature {probe}" },
       "cfm": { "name": "Airflow" },
       "rpm": { "name": "Blower speed" },
       "rssi": { "name": "WiFi signal" },

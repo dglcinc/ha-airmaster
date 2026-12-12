@@ -3,11 +3,12 @@
   "name": "AirMaster",
   "codeowners": ["@dglcinc"],
   "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom"],
   "documentation": "https://github.com/dglcinc/ha-airmaster",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/dglcinc/ha-airmaster/issues",
   "requirements": [],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "zeroconf": ["_airmaster._tcp.local."]
 }

@@ -47,6 +47,38 @@ Airflow, blower speed, the calls and the stored airflows come from the Unico con
 
 An extra probe appears within 30 seconds of being named on the unit's page. After a probe's name is removed there, its entity goes at the next restart or reload of the unit's entry.
 
+## The card and the panel
+
+The integration carries a dashboard card and a sidebar panel and registers both itself. No Lovelace resource is added by hand, and both work with no internet connection.
+
+**The panel.** **AirMaster** in the sidebar shows every unit as one card, sorted by name. It appears when the first unit loads and goes when the last is removed, and any user can open it.
+
+**The card.** Edit a dashboard, select **Add card** and choose **AirMaster**. The card's settings take the unit and an optional title. In YAML:
+
+```yaml
+type: custom:airmaster-card
+device_id: 0a0e39fd9d53303e108e421f615947c0
+title: Upstairs
+```
+
+From top to bottom the card shows:
+
+1. The unit's name, and a link that opens the unit's own page.
+2. Coil ΔT, air ΔT and the thermostat call.
+3. Coil water supply and return, supply air and return air.
+4. Airflow and blower speed.
+5. Each extra probe named on the unit.
+
+Coil ΔT is water return minus water supply. Air ΔT is supply air minus return air. In cooling the coil ΔT is positive and the air ΔT negative; in heating the signs reverse. Each ΔT is worked out from the two temperatures as displayed, so it is in the unit system Home Assistant is set to.
+
+The call reads as the unit's own page words it, such as "Cooling, high", with the letters of every active call beneath, and "Idle" when none is active. With several calls active the strongest names the mode, in the order E, W2, W1, Y2, Y1, G.
+
+Selecting a value opens that entity's details. A reading the unit left out shows as a dash. On a unit with no control board data the call, airflow and blower speed are dimmed and the card says so. A unit that did not answer the last poll is marked **Offline**.
+
+The card finds its entities by device, so renamed entities still appear. A unit set up through MQTT rather than this integration has no card and is absent from the panel.
+
+After an update of the integration, restart Home Assistant and reload the browser tab or the mobile app once to load the new card.
+
 ## HTTP or MQTT
 
 A unit can also publish to Home Assistant through an MQTT broker, set on its own page. Use one path per unit: with both, every entity appears twice. MQTT suits a house that already runs a broker, units on a different VLAN, or several systems reading the same unit, because a unit serves one HTTP request at a time.
@@ -59,6 +91,7 @@ A unit can also publish to Home Assistant through an MQTT broker, set on its own
 - **"The unit did not answer."** The unit is off, on its setup network, or busy; try again in a few seconds.
 - **Entities show "unavailable".** A poll failed or timed out after 8 seconds. They return at the next poll that succeeds. Check the WiFi signal entity's history for a weak link.
 - **Entities show "unknown".** The unit answered and left that reading out; see What appears.
+- **A card shows "Custom element doesn't exist: airmaster-card".** The browser holds the page from before the integration was installed or updated. Reload the tab; in the mobile app, close and reopen it.
 - **Diagnostics.** The device page's **Download diagnostics** gives the unit's last two answers, with the WiFi and MQTT names removed.
 
 ## Development
