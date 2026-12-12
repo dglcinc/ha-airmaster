@@ -37,6 +37,7 @@
       "extra": { "name": "Temperature {probe}" },
       "cfm": { "name": "Airflow" },
       "rpm": { "name": "Blower speed" },
+      "model": { "name": "Unit type" },
       "rssi": { "name": "WiFi signal" },
       "cfm_g": { "name": "Stored airflow, fan" },
       "cfm_y1": { "name": "Stored airflow, cool low" },
@@ -51,7 +52,8 @@
       "y2": { "name": "Call Y2, cool high" },
       "w1": { "name": "Call W1, heat low" },
       "w2": { "name": "Call W2, heat high" },
-      "e": { "name": "Call E, emergency heat" }
+      "e": { "name": "Call E, emergency heat" },
+      "scb": { "name": "Control board" }
     }
   }
 }

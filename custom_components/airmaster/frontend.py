@@ -18,7 +18,7 @@ MODULE = "airmaster-card.js"
 PANEL_URL_PATH = "airmaster"
 PANEL_ELEMENT = "airmaster-panel"
 PANEL_TITLE = "AirMaster"
-PANEL_ICON = "mdi:hvac"
+PANEL_ICON = "airmaster:logo"  # the icon set airmaster-card.js registers
 
 DATA_MODULE_URL = f"{DOMAIN}_module_url"
 

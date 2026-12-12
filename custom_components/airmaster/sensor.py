@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright David Lewis
-"""Temperatures, airflow, blower speed, WiFi signal and the stored airflows of one unit."""
+"""Temperatures, airflow, blower speed, the air handler's type, WiFi signal and the stored airflows of one unit."""
 
 from __future__ import annotations
 
@@ -80,11 +80,15 @@ SENSORS: tuple[SensorEntityDescription, ...] = (
     _stored("cfm_e"),
 )
 
+# The air handler's type, which the control board reports as a number: 1218, 2430, 3036, 3642 or 4860.
+MODEL = SensorEntityDescription(key="model", translation_key="model", entity_category=EntityCategory.DIAGNOSTIC)
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: AirMasterConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     """Add the sensors of one unit, and each extra probe as the owner names it."""
     coordinator = entry.runtime_data
     async_add_entities(AirMasterSensor(coordinator, description) for description in SENSORS)
+    async_add_entities([AirMasterModel(coordinator, MODEL)])
 
     # An extra probe the owner has since unnamed leaves the registry.
     registry = er.async_get(hass)
@@ -119,3 +123,12 @@ class AirMasterSensor(AirMasterEntity, SensorEntity):
     @property
     def native_value(self) -> float | int | None:
         return self._value
+
+
+class AirMasterModel(AirMasterSensor):
+    """The air handler's type, worded as the unit's own page words it: Unico 2430."""
+
+    @property
+    def native_value(self) -> str | None:
+        model = self._value
+        return f"Unico {model}" if model else None
