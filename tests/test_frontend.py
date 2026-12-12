@@ -3,6 +3,7 @@
 """The card module is served and loaded once; the sidebar panel comes with the first unit and goes with the last."""
 
 import json
+import re
 from pathlib import Path
 
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, DATA_PANELS
@@ -10,7 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.airmaster.const import DOMAIN
-from custom_components.airmaster.frontend import MODULE, PANEL_URL_PATH, STATIC_URL
+from custom_components.airmaster.frontend import MODULE, PANEL_ICON, PANEL_URL_PATH, STATIC_URL
 
 from .conftest import load, serve
 
@@ -60,10 +61,23 @@ async def test_panel(hass, aioclient_mock, entry) -> None:
 
     panel = hass.data[DATA_PANELS][PANEL_URL_PATH]
     assert panel.sidebar_title == "AirMaster"
+    assert panel.sidebar_icon == "airmaster:logo"
     assert panel.require_admin is False
     assert panel.config["_panel_custom"]["name"] == "airmaster-panel"
     assert panel.config["_panel_custom"]["module_url"] == MODULE_URL  # the card's address, so it loads once
     assert panel.config["_panel_custom"]["embed_iframe"] is False
+
+
+def test_the_module_registers_the_panel_icon() -> None:
+    """The sidebar icon is drawn by the icon set the module registers, under the prefix and name the panel asks for."""
+    prefix, name = PANEL_ICON.split(":")
+    body = (COMPONENT / "www" / MODULE).read_text()
+    assert prefix == DOMAIN
+    assert "const ICON_PREFIX = DOMAIN;" in body
+    assert "window.customIcons[ICON_PREFIX] = {" in body
+    assert re.search(rf"const ICONS = \{{\s*{name}: \{{", body)
+    # Registered before the wait for Home Assistant's root element, so the sidebar finds it as early as it can.
+    assert body.index("\nregisterIcons();") < body.index("await window.customElements.whenDefined")
 
 
 async def test_two_units_register_once_and_the_last_removes_the_panel(hass, aioclient_mock, entry) -> None:
@@ -109,7 +123,7 @@ async def test_the_keys_the_card_reads(hass, aioclient_mock) -> None:
 
     registry = er.async_get(hass)
     keys = {e.unique_id.removeprefix("AM-0009_"): e.translation_key for e in er.async_entries_for_config_entry(registry, entry.entry_id)}
-    for key in ("wsup", "wret", "asup", "aret", "cfm", "rpm", "g", "y1", "y2", "w1", "w2", "e"):
+    for key in ("wsup", "wret", "asup", "aret", "cfm", "rpm", "model", "g", "y1", "y2", "w1", "w2", "e"):
         assert keys[key] == key
     assert keys["t_ceil"] == keys["t_duct"] == "extra"
     assert hass.states.get("sensor.attic_temperature_ceil").attributes["friendly_name"] == "Attic Temperature ceil"

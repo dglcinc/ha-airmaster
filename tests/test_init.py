@@ -50,6 +50,7 @@ async def test_entities(hass, aioclient_mock, entry) -> None:
         "sensor.utility_airflow": "0",
         "sensor.utility_blower_speed": "0",
         "sensor.utility_wifi_signal": "-40",
+        "sensor.utility_unit_type": "Unico 2430",
         "sensor.utility_stored_airflow_fan": "200",
         "sensor.utility_stored_airflow_cool_low": "300",
         "sensor.utility_stored_airflow_cool_high": "500",
@@ -62,6 +63,7 @@ async def test_entities(hass, aioclient_mock, entry) -> None:
         "binary_sensor.utility_call_w1_heat_low": "off",
         "binary_sensor.utility_call_w2_heat_high": "off",
         "binary_sensor.utility_call_e_emergency_heat": "off",
+        "binary_sensor.utility_control_board": "on",
     }
     assert {s.entity_id: s.state for s in hass.states.async_all() if s.domain in ("sensor", "binary_sensor")} == expected
 
@@ -79,6 +81,12 @@ async def test_entities(hass, aioclient_mock, entry) -> None:
     registry = er.async_get(hass)
     assert registry.async_get("sensor.utility_coil_water_supply").unique_id == "AM-0006_wsup"
     assert registry.async_get("sensor.utility_wifi_signal").entity_category == "diagnostic"
+    assert registry.async_get("sensor.utility_unit_type").unique_id == "AM-0006_model"
+    assert registry.async_get("sensor.utility_unit_type").entity_category == "diagnostic"
+    board = registry.async_get("binary_sensor.utility_control_board")
+    assert board.unique_id == "AM-0006_scb"
+    assert board.entity_category == "diagnostic"
+    assert hass.states.get("binary_sensor.utility_control_board").attributes["device_class"] == "connectivity"
 
     device = the_device(hass, entry)
     assert device.identifiers == {(DOMAIN, "AM-0006")}
@@ -99,6 +107,16 @@ async def test_call_on(hass, aioclient_mock, entry) -> None:
     assert state(hass, "sensor.utility_airflow") == "300"
 
 
+async def test_board_reporting_before_it_names_its_type(hass, aioclient_mock, entry) -> None:
+    """The unit leaves model out while the board's frames carry none; the board is connected all the same."""
+    data = load("data.json")
+    del data["model"]
+    serve(aioclient_mock, data=data)
+    await setup(hass, entry)
+    assert state(hass, "sensor.utility_unit_type") == "unknown"
+    assert state(hass, "binary_sensor.utility_control_board") == "on"
+
+
 async def test_no_scb_and_extra_probes(hass, aioclient_mock) -> None:
     """With no SCB frame and a failed bead the unit leaves those keys out; named probes follow as t_<key>."""
     entry = MockConfigEntry(domain=DOMAIN, unique_id="AM-0009", title="Attic", data={"host": HOST})
@@ -110,6 +128,8 @@ async def test_no_scb_and_extra_probes(hass, aioclient_mock) -> None:
     assert state(hass, "sensor.attic_supply_air") == "unknown"
     assert state(hass, "sensor.attic_airflow") == "unknown"
     assert state(hass, "binary_sensor.attic_call_g_fan") == "unknown"
+    assert state(hass, "sensor.attic_unit_type") == "unknown"
+    assert state(hass, "binary_sensor.attic_control_board") == "off"  # the unit answers; its board does not
     assert state(hass, "sensor.attic_temperature_ceil") == "78.4"
     assert state(hass, "sensor.attic_temperature_duct") == "unknown"  # named, and off the bus
     assert er.async_get(hass).async_get("sensor.attic_temperature_ceil").unique_id == "AM-0009_t_ceil"

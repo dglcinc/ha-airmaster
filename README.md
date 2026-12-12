@@ -40,12 +40,14 @@ One device per unit, named as the unit is named, with its serial number, firmwar
 | Airflow | volume flow rate | ft³/min |
 | Blower speed | sensor | rpm |
 | Call G, Y1, Y2, W1, W2, E | binary sensor, running | |
+| Unit type, such as "Unico 2430" | diagnostic | |
+| Control board | diagnostic binary sensor, connectivity | |
 | WiFi signal | diagnostic | dBm |
 | Stored airflow for G, Y1, Y2, W1, W2, E | diagnostic | ft³/min |
 
 Home Assistant converts temperatures to the unit system it is set to.
 
-Airflow, blower speed, the calls and the stored airflows come from the Unico control board. They read "unknown" on a unit with no control board connected, and whenever the board has sent nothing for 10 seconds. A temperature reads "unknown" while its probe fails to read.
+Airflow, blower speed, the calls, the stored airflows and the unit type come from the Unico control board. They read "unknown" on a unit with no control board connected, and whenever the board has sent nothing for 10 seconds. Control board reads "Disconnected" at those times and "Connected" otherwise. A temperature reads "unknown" while its probe fails to read.
 
 An extra probe appears within 30 seconds of being named on the unit's page. After a probe's name is removed there, its entity goes at the next restart or reload of the unit's entry.
 
@@ -65,7 +67,7 @@ title: Upstairs
 
 From top to bottom the card shows:
 
-1. The unit's name, and a link that opens the unit's own page.
+1. The unit's name, the unit type beneath it when the control board reports one, and a link that opens the unit's own page.
 2. Coil ΔT, air ΔT and the thermostat call.
 3. Coil water supply and return, supply air and return air.
 4. Airflow and blower speed.

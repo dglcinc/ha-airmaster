@@ -30,8 +30,52 @@ const BLOWER = [
   ["rpm", "Blower speed"],
 ];
 const EXTRA = "extra";
+const MODEL = "model";
 
 const BADGE = `<svg class="badge" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="5.4" fill="#135ea8"/><circle r="4.9" fill="none" stroke="#fff" stroke-width="0.22"/><path fill="#fff" fill-rule="evenodd" d="M-2.35 1.01V-2.51A.24 .24 0 0 1-2.11-2.75H-1.55A2 2 0 0 1-1.55 1.25H-2.11A.24 .24 0 0 1-2.35 1.01ZM-1.55-1.95V.45A1.2 1.2 0 0 0-1.55-1.95Z"/><path fill="#fff" d="M.8-1.23A.24 .24 0 0 1 1.04-1.47H1.36A.24 .24 0 0 1 1.6-1.23V1.59A.14 .14 0 0 0 1.74 1.73H2.793A.24 .24 0 0 1 3.033 1.97V2.29A.24 .24 0 0 1 2.793 2.53H1.04A.24 .24 0 0 1 .8 2.29Z"/></svg>`;
+
+// The logo as one path in one colour, for the places Home Assistant draws an icon in the theme's colour: the disc,
+// with the letters cut out of it. Home Assistant fills an icon's path by the nonzero rule, so the direction each
+// outline is drawn in does the cutting: the disc one way, the letters the other, the D's counter the disc's way again.
+const ICON_PREFIX = DOMAIN;
+const ICONS = {
+  logo: {
+    viewBox: "-5.24 -5.24 10.48 10.48",
+    path: "M0-4.8A4.8 4.8 0 1 0 0 4.8A4.8 4.8 0 1 0 0-4.8ZM-2.35 1.01V-2.51A.24 .24 0 0 1-2.11-2.75H-1.55A2 2 0 0 1-1.55 1.25H-2.11A.24 .24 0 0 1-2.35 1.01ZM-1.55-1.95V.45A1.2 1.2 0 0 0-1.55-1.95ZM.8-1.23A.24 .24 0 0 1 1.04-1.47H1.36A.24 .24 0 0 1 1.6-1.23V1.59A.14 .14 0 0 0 1.74 1.73H2.793A.24 .24 0 0 1 3.033 1.97V2.29A.24 .24 0 0 1 2.793 2.53H1.04A.24 .24 0 0 1 .8 2.29Z",
+  },
+};
+
+/** Every ha-icon in the page showing one of this module's icons, through every shadow root. */
+function iconElements(root, found = []) {
+  for (const element of root.querySelectorAll("*")) {
+    if (element.localName === "ha-icon" && String(element.icon || "").startsWith(`${ICON_PREFIX}:`)) found.push(element);
+    if (element.shadowRoot) iconElements(element.shadowRoot, found);
+  }
+  return found;
+}
+
+/**
+ * Register the icon set, so "airmaster:logo" works wherever Home Assistant takes an icon name.
+ *
+ * An ha-icon that asks for a prefix nobody has registered falls back to the retired iron-icon element, draws nothing
+ * and never asks again. The sidebar can draw before this module arrives, so any icon that already fell back is sent
+ * round once more.
+ */
+function registerIcons() {
+  window.customIcons = window.customIcons || {};
+  if (window.customIcons[ICON_PREFIX]) return;
+  window.customIcons[ICON_PREFIX] = {
+    getIcon: async (name) => ICONS[name] || { path: "" },
+    getIconList: async () => Object.keys(ICONS).map((name) => ({ name, keywords: ["airmaster", "dl"] })),
+  };
+  for (const element of iconElements(document)) {
+    if (!element._legacy) continue;
+    const icon = element.icon;
+    element._legacy = false;
+    element.icon = "";
+    element.icon = icon;
+  }
+}
 
 const esc = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const deviceName = (device) => device.name_by_user || device.name || "AirMaster";
@@ -135,7 +179,9 @@ const CARD_STYLE = `
   ha-card { height: 100%; padding: 14px 16px 12px; box-sizing: border-box; color: var(--primary-text-color); }
   .head { display: flex; align-items: center; gap: 10px; min-height: 32px; }
   .badge { width: 26px; height: 26px; flex: none; }
-  .name { flex: 1; min-width: 0; font-size: 18px; font-weight: 500; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .titles { flex: 1; min-width: 0; }
+  .model { font-size: 12.5px; line-height: 1.3; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name { font-size: 18px; font-weight: 500; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill { flex: none; border: 1px solid var(--error-color, #b42318); color: var(--error-color, #b42318); border-radius: 12px; padding: 1px 9px; font-size: 12px; font-weight: 500; }
   .open { flex: none; display: flex; padding: 4px; margin-right: -4px; border-radius: 50%; color: var(--secondary-text-color); --mdc-icon-size: 20px; }
   .open:hover, .open:focus-visible { color: var(--primary-color); }
@@ -236,7 +282,7 @@ class AirMasterCard extends HTMLElement {
 
   _missing(config) {
     const text = config.device_id ? "This AirMaster unit is no longer set up. Choose another in the card's settings." : "Choose an AirMaster unit in the card's settings.";
-    return `<div class="head">${BADGE}<div class="name">${esc(config.title || "AirMaster")}</div></div><div class="empty">${text}</div>`;
+    return `<div class="head">${BADGE}<div class="titles"><div class="name">${esc(config.title || "AirMaster")}</div></div></div><div class="empty">${text}</div>`;
   }
 
   _unit(hass, config, device, { byKey, extras }) {
@@ -258,11 +304,15 @@ class AirMasterCard extends HTMLElement {
     else if (active.length) call = tile(`Call ${active.map(([, code]) => code).reverse().join(" · ")}`, { value: active[0][2], unit: "" }, byKey[active[0][0]], `call ${active[0][3]}`);
     else call = tile("Call", { value: "Idle", unit: "" }, byKey.g, "call");
 
+    // The air handler's type, as the model sensor words it; left out while the control board has not said.
+    const model = state(MODEL);
+    const type = model && !["unknown", "unavailable", ""].includes(model.state) ? `<div class="model">${esc(model.state)}</div>` : "";
+
     const url = device.configuration_url;
     const link = url ? `<a class="open" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="Open the unit's own page" aria-label="Open the unit's own page"><ha-icon icon="mdi:open-in-new"></ha-icon></a>` : "";
 
     return `
-      <div class="head">${BADGE}<div class="name">${esc(config.title || deviceName(device))}</div>${offline ? `<span class="pill">Offline</span>` : ""}${link}</div>
+      <div class="head">${BADGE}<div class="titles"><div class="name">${esc(config.title || deviceName(device))}</div>${type}</div>${offline ? `<span class="pill">Offline</span>` : ""}${link}</div>
       <div class="row hero ${offline ? "dim" : ""}">
         ${tile("Coil ΔT", difference(hass, state("wret"), state("wsup")))}
         ${tile("Air ΔT", difference(hass, state("asup"), state("aret")))}
@@ -331,6 +381,9 @@ class AirMasterPanel extends HTMLElement {
     for (const card of this._cards.values()) card.hass = hass;
   }
 }
+
+// The icons need no element, so they register before the wait below.
+registerIcons();
 
 // Home Assistant swaps window.customElements for its scoped registry as it starts, and this module can run first.
 // An element defined before the swap is lost to the dashboard, so wait for Home Assistant's own root element.
