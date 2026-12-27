@@ -25,6 +25,13 @@ const TEMPERATURES = [
   ["asup", "Supply air"],
   ["aret", "Return air"],
 ];
+// The two dials: title, supply key, return key, and the arc's scale in °F for heating and for cooling.
+const DIALS = [
+  ["Coil water", "wsup", "wret", [80, 140], [35, 75]],
+  ["Air", "asup", "aret", [60, 130], [45, 85]],
+];
+// With no call to go by, a supply this far under its return, °F, puts a dial on the cooling scale.
+const COOLING_MARGIN = 2;
 const BLOWER = [
   ["cfm", "Airflow"],
   ["rpm", "Blower speed"],
@@ -165,6 +172,43 @@ function difference(hass, first, second, direction) {
   return { value: text.replace("-", "−"), unit: first.attributes.unit_of_measurement || "" };
 }
 
+/**
+ * One dial. The arc is a temperature scale, 240 degrees and open at the bottom; the lit span runs from the cooler
+ * probe to the warmer, and the middle holds the difference. mode is "heat", "cool", "idle" or "" when no control
+ * board says which, and then the warmer side decides the colour.
+ */
+function dial(hass, supply, ret, mode, heating, cooling) {
+  const a = reading(supply);
+  const b = reading(ret);
+  const celsius = (supply?.attributes.unit_of_measurement || "").includes("C");
+  const local = (f) => (celsius ? Math.round((f - 32) / 1.8) : f);
+  const margin = celsius ? COOLING_MARGIN / 1.8 : COOLING_MARGIN;
+  const cool = mode === "cool" || (mode !== "heat" && a !== null && b !== null && a < b - margin);
+  const [low, high] = (cool ? cooling : heating).map(local);
+  const at = (t) => Math.min(1, Math.max(0, (t - low) / (high - low)));
+  const point = (f) => {
+    const angle = ((210 - 240 * f) * Math.PI) / 180;
+    return `${(50 + 40 * Math.cos(angle)).toFixed(2)} ${(50 - 40 * Math.sin(angle)).toFixed(2)}`;
+  };
+  const arc = (f0, f1, cls) => `<path class="${cls}" d="M ${point(f0)} A 40 40 0 ${f1 - f0 > 0.75 ? 1 : 0} 1 ${point(f1)}"/>`;
+  let body = arc(0, 1, "track");
+  if (a === null || b === null) {
+    body += `<text class="none" x="50" y="54">no reading</text>`;
+  } else {
+    const tone = mode === "idle" ? "idle" : mode || (a >= b ? "heat" : "cool");
+    const from = at(Math.min(a, b));
+    body += arc(from, Math.max(at(Math.max(a, b)), from + 0.004), `span ${tone}`);
+    if (mode === "idle") {
+      body += `<text class="big idle" x="50" y="52">idle</text>`;
+    } else {
+      const shown = difference(hass, supply, ret, mode === "heat" ? 1 : mode === "cool" ? -1 : 0);
+      body += `<text class="big ${tone}" x="50" y="52">${esc(shown.value)}°</text><text class="small" x="50" y="62">ΔT</text>`;
+    }
+  }
+  body += `<text class="small" x="7" y="81">${low}</text><text class="small" x="93" y="81">${high}</text>`;
+  return `<svg viewBox="0 0 100 84" aria-hidden="true">${body}</svg>`;
+}
+
 /** An extra probe's own name, without the unit's name in front of it. */
 function extraName(hass, stateObj, device) {
   if (hass.formatEntityName) {
@@ -189,7 +233,26 @@ const CARD_STYLE = `
   .open:hover, .open:focus-visible { color: var(--primary-color); }
   .row { display: grid; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3)); }
   .head + .row { margin-top: 10px; }
-  .hero { grid-template-columns: 1fr 1fr 1.25fr; }
+  .dials { grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+  .dial { min-width: 0; }
+  .dial .l { font-weight: 500; }
+  .dial svg { display: block; width: 100%; max-width: 220px; margin: 0 auto -14%; }
+  .dial path { fill: none; stroke-width: 7; stroke-linecap: round; }
+  .dial .track { stroke: var(--divider-color, rgba(127, 127, 127, 0.3)); }
+  .dial path.heat { stroke: var(--state-climate-heat-color, #ff8100); }
+  .dial path.cool { stroke: var(--state-climate-cool-color, #2b9af9); }
+  .dial path.idle { stroke: var(--disabled-color, #bdbdbd); }
+  .dial text { text-anchor: middle; fill: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+  .dial text.big { font-size: 21px; font-weight: 500; }
+  .dial text.heat { fill: var(--state-climate-heat-color, #ff8100); }
+  .dial text.cool { fill: var(--state-climate-cool-color, #2b9af9); }
+  .dial text.small { font-size: 6.5px; }
+  .dial text.none { font-size: 12px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; position: relative; width: 64%; margin: 0 auto; }
+  .pair .tile { text-align: center; }
+  .pair .v { font-size: 16px; }
+  .three { grid-template-columns: 1.25fr 1fr 1fr; }
+  .three .v.call { font-size: 17px; }
   .grid { grid-template-columns: 1fr 1fr; }
   .wrap { min-width: 0; }
   .tile { min-width: 0; margin: 0; padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; border-radius: 6px; }
@@ -197,20 +260,18 @@ const CARD_STYLE = `
   button.tile:hover .v, button.tile:focus-visible .v { color: var(--primary-color); }
   button.tile:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .v { font-size: 20px; font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .hero .v { font-size: 26px; font-weight: 600; }
-  .hero .v.call { font-size: 17px; line-height: 32.5px; }
   .u { margin-left: 3px; font-size: 0.6em; font-weight: 400; color: var(--secondary-text-color); }
   .l { font-size: 12.5px; line-height: 1.3; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .heat { color: var(--state-climate-heat-color, #ff8100); }
   .cool { color: var(--state-climate-cool-color, #2b9af9); }
   .fan { color: var(--primary-color); }
-  .dim .v, .dim .l { opacity: 0.45; }
+  .dim .v, .dim .l, .dim svg { opacity: 0.45; }
   .note { padding-bottom: 10px; font-size: 12.5px; color: var(--secondary-text-color); }
   .empty { padding: 12px 0 4px; color: var(--secondary-text-color); font-size: 14px; }
   @container (max-width: 300px) {
-    .hero { grid-template-columns: 1fr 1fr; }
-    .hero .wrap { grid-column: 1 / -1; }
-    .hero .v { font-size: 20px; }
+    .three { grid-template-columns: 1fr 1fr; }
+    .three .wrap { grid-column: 1 / -1; }
+    .dials { grid-template-columns: 1fr; }
     .v { font-size: 17px; }
     .l { white-space: normal; }
   }
@@ -254,7 +315,7 @@ class AirMasterCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 5;
+    return 6;
   }
 
   getGridOptions() {
@@ -299,10 +360,18 @@ class AirMasterCard extends HTMLElement {
       return entityId ? `<button class="tile" data-entity="${esc(entityId)}" title="${esc(label)}">${body}</button>` : `<div class="tile">${body}</div>`;
     };
     const value = ([key, label]) => tile(label, display(hass, state(key)), byKey[key]);
+    // Under a dial a temperature is a whole degree Fahrenheit or a tenth Celsius; the entity's details hold the rest.
+    const degrees = (key, label) => {
+      const value = reading(state(key));
+      const celsius = (state(key)?.attributes.unit_of_measurement || "").includes("C");
+      return tile(label, { value: value === null ? DASH : `${value.toFixed(celsius ? 1 : 0)}°`, unit: "" }, byKey[key]);
+    };
 
     const active = CALLS.filter(([key]) => state(key)?.state === "on");
     // ΔT is counted in the direction of the call, supply minus return in heating and the reverse in cooling, so a working coil reads positive.
-    const direction = active.length && active[0][3] === "heat" ? 1 : active.length && active[0][3] === "cool" ? -1 : 0;
+    // The dials' mode: the call's side, "idle" with a board and no heating or cooling call, "" with no board to say.
+    const side = active.length ? active[0][3] : "fan";
+    const mode = offline || noBoard ? "" : side === "fan" ? "idle" : side;
     let call;
     if (offline || noBoard) call = tile("Call", { value: DASH, unit: "" }, byKey.g);
     else if (active.length) call = tile(`Call ${active.map(([, code]) => code).reverse().join(" · ")}`, { value: active[0][2], unit: "" }, byKey[active[0][0]], `call ${active[0][3]}`);
@@ -317,13 +386,12 @@ class AirMasterCard extends HTMLElement {
 
     return `
       <div class="head">${BADGE}<div class="titles"><div class="name">${esc(config.title || deviceName(device))}</div>${type}</div>${offline ? `<span class="pill">Offline</span>` : ""}${link}</div>
-      <div class="row hero ${offline ? "dim" : ""}">
-        ${tile("Coil ΔT", difference(hass, state("wsup"), state("wret"), direction))}
-        ${tile("Air ΔT", difference(hass, state("asup"), state("aret"), direction))}
-        <div class="wrap ${noBoard ? "dim" : ""}">${call}</div>
-      </div>
-      <div class="row grid ${offline ? "dim" : ""}">${TEMPERATURES.map(value).join("")}</div>
-      <div class="row grid ${offline || noBoard ? "dim" : ""}">${BLOWER.map(value).join("")}</div>
+      <div class="row dials ${offline ? "dim" : ""}">${DIALS.map(
+        ([title, supply, ret, heating, cooling]) => `<div class="dial"><div class="l">${title}</div>
+          ${dial(hass, state(supply), state(ret), mode, heating, cooling)}
+          <div class="pair">${degrees(supply, "Supply")}${degrees(ret, "Return")}</div></div>`,
+      ).join("")}</div>
+      <div class="row three ${offline || noBoard ? "dim" : ""}"><div class="wrap">${call}</div>${BLOWER.map(value).join("")}</div>
       ${noBoard ? `<div class="note">No control board data</div>` : ""}
       ${offline ? `<div class="note">The unit did not answer Home Assistant's last poll.</div>` : ""}
       ${extras.length ? `<div class="row grid ${offline ? "dim" : ""}">${extras.map((id) => tile(extraName(hass, hass.states[id] || { entity_id: id, attributes: {} }, device), display(hass, hass.states[id]), id)).join("")}</div>` : ""}
@@ -401,7 +469,7 @@ if (!window.customCards.some((card) => card.type === "airmaster-card")) {
   window.customCards.push({
     type: "airmaster-card",
     name: "AirMaster",
-    description: "One AirMaster air-handler unit: coil and air temperature differences, the thermostat call, temperatures, airflow and blower speed.",
+    description: "One AirMaster air-handler unit: a dial each for the coil water and the air, the thermostat call, airflow and blower speed.",
     preview: true,
     documentationURL: "https://github.com/dglcinc/ha-airmaster#the-card-and-the-panel",
   });

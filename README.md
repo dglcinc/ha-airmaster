@@ -68,12 +68,15 @@ title: Upstairs
 From top to bottom the card shows:
 
 1. The unit's name, the unit type beneath it when the control board reports one, and a link that opens the unit's own page.
-2. Coil ΔT, air ΔT and the thermostat call.
-3. Coil water supply and return, supply air and return air.
-4. Airflow and blower speed.
-5. Each extra probe named on the unit.
+2. Two dials, **Coil water** and **Air**, each with its supply and return temperatures beneath it.
+3. The thermostat call, airflow and blower speed.
+4. Each extra probe named on the unit.
 
-Each ΔT is counted in the direction of the call, so a working coil reads positive. On a heating call (W1, W2 or E) both are supply minus return; on a cooling call (Y1 or Y2) both are return minus supply. A negative figure means the coil is working against the call. With no call, a fan-only call or no control board, the card shows the size of the difference. Each ΔT is worked out from the two temperatures as displayed, so it is in the unit system Home Assistant is set to.
+**The dials.** A dial's arc is a temperature scale with its ends marked. The lit span runs from the cooler probe to the warmer, and the number in the middle is the difference between them, ΔT. The span and the number are orange on a heating call (W1, W2 or E) and blue on a cooling call (Y1 or Y2). With no heating or cooling call the span is grey and the dial reads "idle", since the two probes then say nothing about the coil. On a unit with no control board the dial shows the size of the difference, orange when the supply is the warmer and blue when it is the cooler.
+
+The scale is 80 to 140 °F for water and 60 to 130 °F for air in heating, and 35 to 75 °F and 45 to 85 °F in cooling, converted when Home Assistant is set to Celsius. A reading beyond an end stops at it.
+
+ΔT is counted in the direction of the call, so a working coil reads positive: supply minus return in heating, return minus supply in cooling. A negative figure means the coil is working against the call. It is worked out from the two temperatures as Home Assistant displays them, so it is in the unit system Home Assistant is set to. The temperatures under a dial are rounded to a whole degree Fahrenheit or a tenth Celsius.
 
 The call reads as the unit's own page words it, such as "Cooling, high", with the letters of every active call beneath, and "Idle" when none is active. With several calls active the strongest names the mode, in the order E, W2, W1, Y2, Y1, G.
 
