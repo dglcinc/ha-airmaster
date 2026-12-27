@@ -28,6 +28,12 @@ To add a unit that was not discovered, select **Add integration**, choose **AirM
 
 Each unit is identified by its serial number. When a unit takes a new IP address, its next announcement updates the address Home Assistant uses, once the unit at that address has answered with the same serial number.
 
+### Replacing a unit
+
+When a new board takes the place of an old one at the same address, Home Assistant raises a repair under **Settings > Repairs**: "Kitchen now answers as AM-0012". Select it and submit to move the unit's entry to the new serial number. Every entity keeps its id and its history, so dashboards and automations carry on. Adding the new board as a new unit instead gives it new entity ids and leaves the old ones behind.
+
+A second repair, "Kitchen points at the address of Utility", appears when a unit's entry holds the address of another unit that is also set up. It asks for the unit's own address and stores it once the unit there has answered with the right serial number.
+
 ## What appears
 
 One device per unit, named as the unit is named, with its serial number, firmware version and a link to its page.
@@ -93,6 +99,7 @@ A unit can also publish to Home Assistant through an MQTT broker, set on its own
 - **"This unit runs firmware …".** Update the unit from its own page, then add it again.
 - **"This unit's firmware is newer than this integration can read."** Update the integration under **Settings > Updates**, restart, then add the unit again.
 - **"The unit did not answer."** The unit is off, on its setup network, or busy; try again in a few seconds.
+- **Every entity of one unit shows "unavailable" and stays so.** Look under **Settings > Repairs**; see Replacing a unit.
 - **Entities show "unavailable".** A poll failed or timed out after 8 seconds. They return at the next poll that succeeds. Check the WiFi signal entity's history for a weak link.
 - **Entities show "unknown".** The unit answered and left that reading out; see What appears.
 - **A card shows "Custom element doesn't exist: airmaster-card".** The browser holds the page from before the integration was installed or updated. Reload the tab; in the mobile app, close and reopen it.

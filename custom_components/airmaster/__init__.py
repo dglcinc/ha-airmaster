@@ -12,6 +12,7 @@ from homeassistant.helpers.typing import ConfigType
 from .const import DOMAIN
 from .coordinator import AirMasterConfigEntry, AirMasterCoordinator
 from .frontend import async_register_card, async_register_panel, async_remove_panel
+from .repairs import async_clear_mismatch
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
@@ -41,3 +42,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: AirMasterConfigEntry) -
     if unloaded and not hass.config_entries.async_loaded_entries(DOMAIN):
         async_remove_panel(hass)
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: AirMasterConfigEntry) -> None:
+    """A deleted unit takes its repair with it."""
+    async_clear_mismatch(hass, entry)
