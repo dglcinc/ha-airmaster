@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import AirMasterClient, AirMasterError, api_supported, firmware_supported
 from .const import INFO_INTERVAL, MIN_FIRMWARE, SCAN_INTERVAL
+from .repairs import async_clear_mismatch, async_raise_mismatch
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,12 +44,15 @@ class AirMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except AirMasterError as err:
             raise UpdateFailed(str(err)) from err
         if info.get("serial") != self.serial:
+            if info.get("serial"):
+                async_raise_mismatch(self.hass, self.config_entry, self.host, info["serial"])
             raise UpdateFailed(f"{self.host} answers as {info.get('serial') or 'an unnamed unit'}, not {self.serial}")
         fw = str(info.get("fw", ""))
         if not firmware_supported(fw):
             raise ConfigEntryError(f"{self.serial} runs firmware {fw or 'unknown'}; this integration needs {MIN_FIRMWARE} or later")
         if not api_supported(info.get("api")):
             raise ConfigEntryError(f"{self.serial} runs firmware {fw}, which is newer than this integration reads; update the integration")
+        async_clear_mismatch(self.hass, self.config_entry)
         self._set_info(info)
 
     def _set_info(self, info: dict[str, Any]) -> None:
@@ -65,6 +69,11 @@ class AirMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if info.get("serial") == self.serial:
                     self._set_info(info)
                     self._update_device()
+                elif info.get("serial"):
+                    # Another board answers at this address while the entry is loaded. Stop reading it as this unit;
+                    # the reload fails set-up on the serial, which raises the repair.
+                    self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+                    raise UpdateFailed(f"{self.host} now answers as {info['serial']}, not {self.serial}")
         try:
             return await self.client.async_data()
         except AirMasterError as err:

@@ -28,6 +28,44 @@
       "not_airmaster": "The device at this address did not answer as an AirMaster unit with a serial number."
     }
   },
+  "issues": {
+    "unit_replaced": {
+      "title": "{name} now answers as {found}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Replace {serial} with {found}?",
+            "description": "{name} is set up as unit {serial}, and the unit at {host} now answers as {found}. If a new board took the old one's place, submit to move {name} to {found}. Its entities keep their ids and history, so dashboards and automations carry on.\n\nIf {found} belongs somewhere else, close this and correct the address of {name} instead."
+          }
+        },
+        "abort": {
+          "unit_changed": "The unit at {host} no longer answers as {found}, or {found} has been set up on its own. Nothing was changed.",
+          "entry_gone": "This unit is no longer set up. Nothing was changed."
+        }
+      }
+    },
+    "wrong_address": {
+      "title": "{name} points at the address of {found_name}",
+      "fix_flow": {
+        "step": {
+          "address": {
+            "title": "Where is {name}?",
+            "description": "{name} ({serial}) is set to {host}, where {found_name} ({found}) answers. Enter the host name or IP address of {name}.",
+            "data": {
+              "host": "Host name or IP address"
+            }
+          }
+        },
+        "error": {
+          "cannot_connect": "No unit answered at that address.",
+          "another_unit": "The unit at that address is not the one this entry was set up for."
+        },
+        "abort": {
+          "entry_gone": "This unit is no longer set up. Nothing was changed."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "wsup": { "name": "Coil water supply" },
