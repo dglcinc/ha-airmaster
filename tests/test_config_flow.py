@@ -86,10 +86,37 @@ async def test_zeroconf_cannot_connect_then_recovers(hass, aioclient_mock) -> No
 
 
 async def test_zeroconf_known_unit_takes_new_address(hass, aioclient_mock, entry) -> None:
+    """The unit answers with its serial at the address announced, so the entry follows it there."""
+    serve(aioclient_mock, host="192.168.1.77")
     result = await start(hass, SOURCE_ZEROCONF, discovery(host="192.168.1.77"))
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert entry.data == {"host": "192.168.1.77"}
+
+
+async def test_zeroconf_known_unit_announced_at_another_units_address(hass, aioclient_mock, entry) -> None:
+    """A record that puts a known serial at an address where another unit answers leaves the entry alone."""
+    serve(aioclient_mock, host="192.168.1.77", info=load("info.json") | {"serial": "AM-0001"})
+    result = await start(hass, SOURCE_ZEROCONF, discovery(host="192.168.1.77"))
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entry.data == {"host": HOST}
+
+
+async def test_zeroconf_known_unit_announced_where_nothing_answers(hass, aioclient_mock, entry) -> None:
+    serve(aioclient_mock, host="192.168.1.77", exc=aiohttp.ClientConnectionError)
+    result = await start(hass, SOURCE_ZEROCONF, discovery(host="192.168.1.77"))
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entry.data == {"host": HOST}
+
+
+async def test_zeroconf_known_unit_at_its_own_address_is_not_read(hass, aioclient_mock, entry) -> None:
+    result = await start(hass, SOURCE_ZEROCONF, discovery())
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entry.data == {"host": HOST}
+    assert aioclient_mock.call_count == 0
 
 
 async def test_zeroconf_without_serial(hass) -> None:

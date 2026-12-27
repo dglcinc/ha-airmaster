@@ -49,7 +49,13 @@ class AirMasterConfigFlow(ConfigFlow, domain=DOMAIN):
         if not serial:
             return self.async_abort(reason="not_airmaster")
         await self.async_set_unique_id(serial)
-        self._abort_if_unique_id_configured(updates={CONF_HOST: discovery_info.host})
+        host = discovery_info.host
+        known = self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, serial)
+        if known is not None and known.data.get(CONF_HOST) != host and not await self._async_answers_as(host, serial):
+            # The record names an address where another unit, or nothing, answers. The unit that holds airmaster.local
+            # answers on that name for the whole group, so a unit that takes the name for a moment is announced there.
+            return self.async_abort(reason="already_configured")
+        self._abort_if_unique_id_configured(updates={CONF_HOST: host})
         fw = properties.get("fw")
         if fw and not firmware_supported(fw):
             return self._abort_too_old(fw)
@@ -59,6 +65,14 @@ class AirMasterConfigFlow(ConfigFlow, domain=DOMAIN):
         self._name = properties.get("name") or serial
         self.context["title_placeholders"] = {"name": self._name, "serial": serial}
         return await self.async_step_zeroconf_confirm()
+
+    async def _async_answers_as(self, host: str, serial: str) -> bool:
+        """Whether the unit at host gives this serial in /api/info."""
+        try:
+            info = await AirMasterClient(async_get_clientsession(self.hass), host).async_info()
+        except AirMasterError:
+            return False
+        return info.get("serial") == serial
 
     async def async_step_zeroconf_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """The user confirms the discovered unit, which is then read once."""

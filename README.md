@@ -26,7 +26,7 @@ After the restart each unit on the network appears under **Settings > Devices & 
 
 To add a unit that was not discovered, select **Add integration**, choose **AirMaster** and enter the unit's host name or IP address, such as `kitchen.local`.
 
-Each unit is identified by its serial number. When a unit takes a new IP address, its next announcement updates the address Home Assistant uses.
+Each unit is identified by its serial number. When a unit takes a new IP address, its next announcement updates the address Home Assistant uses, once the unit at that address has answered with the same serial number.
 
 ## What appears
 
